@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Time Tracker" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Time Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --bg: #0b1220;
+      --surface: #111a2e;
+      --surface-2: #1a2740;
+      --border: #263352;
+      --text: #e6edf6;
+      --muted: #8a97b0;
+      --primary: #14b8a6;
+      --primary-hover: #0d9488;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #22c55e;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(0,0,0,0.25);
+    }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+      min-height: 100dvh;
+    }
+    body { padding-bottom: 78px; }
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 0) 16px 16px;
+    }
+    header {
+      padding: 18px 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 {
+      font-size: 20px;
+      margin: 0;
+      letter-spacing: 0.2px;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+    .big-time {
+      font-variant-numeric: tabular-nums;
+      font-size: 56px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-align: center;
+      padding: 10px 0 6px;
+      color: var(--text);
+    }
+    .subtle {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .center { text-align: center; }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .row.wrap { flex-wrap: wrap; }
+    .row > .grow { flex: 1 1 auto; min-width: 0; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 15px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.05s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #00221f; font-weight: 600; }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+    .btn.ghost { background: transparent; }
+    .btn.block { width: 100%; }
+    .btn.big {
+      font-size: 22px;
+      padding: 18px;
+      font-weight: 700;
+    }
+    .btn.round {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    select, input[type="text"], input[type="date"], input[type="time"], input[type="color"], input[type="number"], textarea {
+      appearance: none;
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+    select { background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+             background-position: calc(100% - 16px) center, calc(100% - 11px) center;
+             background-size: 5px 5px, 5px 5px;
+             background-repeat: no-repeat;
+             padding-right: 32px; }
+    label.field { display: block; margin-bottom: 10px; }
+    label.field .label { margin-bottom: 4px; }
+    nav.tabs {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(17, 26, 46, 0.92);
+      backdrop-filter: saturate(1.2) blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+    nav.tabs button {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      padding: 12px 4px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+      font-family: inherit;
+    }
+    nav.tabs button.active { color: var(--primary); }
+    nav.tabs .ico { font-size: 18px; line-height: 1; }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .swatch {
+      width: 14px; height: 14px; border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .muted { color: var(--muted); }
+    .tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-right: 6px;
+    }
+    .photo-thumb {
+      width: 64px; height: 64px; border-radius: 10px; object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 480px;
+      padding: 16px;
+      max-height: 90vh;
+      overflow: auto;
+    }
+    .hr { height: 1px; background: var(--border); margin: 12px 0; }
+    .emoji-ico {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      font-size: 16px;
+    }
+    .chart-bars { display: flex; flex-direction: column; gap: 8px; }
+    .chart-bar-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
+    .chart-bar-row .bar-label { font-size: 13px; display: flex; gap: 8px; align-items: center; min-width: 0; }
+    .chart-bar-row .bar-label span.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chart-bar-track { height: 22px; background: var(--surface-2); border-radius: 6px; overflow: hidden; position: relative; }
+    .chart-bar-fill { height: 100%; background: var(--primary); border-radius: 6px 0 0 6px; }
+    .chart-bar-value { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .stat-num { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 24px 10px;
+      font-size: 14px;
+    }
+    .danger-text { color: var(--danger); }
+    .success-text { color: var(--success); }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 8px;
+      cursor: pointer;
+      font-size: 14px;
+      border-radius: 8px;
+    }
+    .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+    .photos-row { display: flex; gap: 8px; }
+    .photo-slot {
+      flex: 1;
+      aspect-ratio: 1;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      position: relative;
+      overflow: hidden;
+      background: var(--surface-2);
+      font-size: 12px;
+      text-align: center;
+    }
+    .photo-slot img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-slot .remove-x {
+      position: absolute; top: 4px; right: 4px;
+      background: rgba(0,0,0,0.6); color: white;
+      border: none; border-radius: 50%;
+      width: 22px; height: 22px;
+      font-size: 12px; cursor: pointer;
+    }
+    .spacer { height: 12px; }
+    .section-title { font-size: 14px; color: var(--muted); margin: 16px 0 8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (min-width: 480px) {
+      .filters { grid-template-columns: repeat(3, 1fr); }
+    }
+    .toast {
+      position: fixed;
+      left: 50%; transform: translateX(-50%);
+      bottom: 90px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      z-index: 300;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+      font-size: 14px;
+    }
+    .toast.show { opacity: 1; }
+    details summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+    details[open] summary { color: var(--text); }
+    .pie-wrap { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .legend { display: flex; flex-direction: column; gap: 6px; font-size: 13px; flex: 1; min-width: 160px; }
+    .legend-row { display: flex; align-items: center; gap: 8px; }
+    .running-indicator {
+      display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 0 rgba(34,197,94, 0.7);
+      animation: pulse 1.6s infinite;
+      margin-right: 6px;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34,197,94, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(34,197,94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34,197,94, 0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- TIMER SCREEN -->
+    <section id="screen-timer" class="screen active">
+      <header>
+        <h1>Time Tracker</h1>
+        <span id="runningBadge" class="pill" style="display:none;"><span class="running-indicator"></span>Running</span>
+      </header>
+
+      <div class="card">
+        <div class="label">Task</div>
+        <div class="row">
+          <select id="taskSelect" class="grow" aria-label="Select task"></select>
+          <button class="btn ghost" id="quickAddTaskBtn" title="Add task">＋</button>
+        </div>
+        <div id="currentCategoryLine" class="subtle" style="margin-top:6px;"></div>
+
+        <div class="big-time" id="bigTime">00:00:00</div>
+        <div class="subtle center" id="startedAtLine" style="min-height: 18px;"></div>
+
+        <div class="spacer"></div>
+        <div class="center">
+          <button id="startStopBtn" class="btn primary big block">Start</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Photos (optional)</div>
+        <div class="photos-row">
+          <div class="photo-slot" id="beforePhotoSlot">
+            <input type="file" accept="image/*" capture="environment" id="beforePhotoInput" style="display:none;">
+            <span id="beforePhotoPlaceholder">Before<br><span class="muted">tap to add</span></span>
+            <img id="beforePhotoImg" src="" style="display:none;" alt="Before photo" />
+            <button id="removeBeforePhoto" class="remove-x" style="display:none;" aria-label="Remove before photo">×</button>
+          </div>
+          <div class="photo-slot" id="afterPhotoSlot">
+            <input type="file" accept="image/*" capture="environment" id="afterPhotoInput" style="display:none;">
+            <span id="afterPhotoPlaceholder">After<br><span class="muted">tap to add</span></span>
+            <img id="afterPhotoImg" src="" style="display:none;" alt="After photo" />
+            <button id="removeAfterPhoto" class="remove-x" style="display:none;" aria-label="Remove after photo">×</button>
+          </div>
+        </div>
+        <div class="subtle" style="margin-top:8px; font-size: 12px;">Photos are saved only on this device.</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Note (optional)</div>
+        <textarea id="sessionNote" rows="2" placeholder="Anything to remember about this session?"></textarea>
+      </div>
+    </section>
+
+    <!-- TASKS SCREEN -->
+    <section id="screen-tasks" class="screen">
+      <header>
+        <h1>Tasks &amp; Categories</h1>
+      </header>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between; align-items:center;">
+          <div class="label" style="margin:0;">Categories</div>
+          <button class="btn" id="addCategoryBtn">＋ Category</button>
+        </div>
+        <div class="hr"></div>
+        <div id="categoriesList" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between; align-items:center;">
+          <div class="label" style="margin:0;">Tasks</div>
+          <button class="btn" id="addTaskBtn">＋ Task</button>
+        </div>
+        <div class="hr"></div>
+        <div id="tasksList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- HISTORY SCREEN -->
+    <section id="screen-history" class="screen">
+      <header>
+        <h1>History</h1>
+      </header>
+
+      <div class="card">
+        <div class="label">Filters</div>
+        <div class="filters">
+          <label class="field">
+            <div class="label">From</div>
+            <input type="date" id="filterFrom" />
+          </label>
+          <label class="field">
+            <div class="label">To</div>
+            <input type="date" id="filterTo" />
+          </label>
+          <label class="field">
+            <div class="label">Category</div>
+            <select id="filterCategory"><option value="">All</option></select>
+          </label>
+          <label class="field">
+            <div class="label">Task</div>
+            <select id="filterTask"><option value="">All</option></select>
+          </label>
+        </div>
+        <div class="row" style="justify-content:space-between; margin-top:4px;">
+          <div class="subtle" id="historySummary">—</div>
+          <button class="btn ghost" id="clearFiltersBtn">Clear filters</button>
+        </div>
+      </div>
+
+      <div id="historyList" class="list"></div>
+    </section>
+
+    <!-- STATS SCREEN -->
+    <section id="screen-stats" class="screen">
+      <header>
+        <h1>Stats</h1>
+      </header>
+
+      <div class="card">
+        <div class="label">Period</div>
+        <select id="statsPeriod">
+          <option value="today">Today</option>
+          <option value="week" selected>This week</option>
+          <option value="month">This month</option>
+          <option value="year">This year</option>
+          <option value="all">All time</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="label">Overview</div>
+        <div class="grid-2">
+          <div><div class="label" style="margin:0;">Sessions</div><div class="stat-num" id="statSessions">0</div></div>
+          <div><div class="label" style="margin:0;">Total time</div><div class="stat-num" id="statTotal">0h</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">By task</div>
+        <div id="statsByTask"></div>
+      </div>
+
+      <div class="card">
+        <div class="label">By category</div>
+        <div id="statsByCategory"></div>
+      </div>
+
+      <div class="card">
+        <div class="label">Daily activity</div>
+        <div id="statsByDay"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS SCREEN -->
+    <section id="screen-settings" class="screen">
+      <header>
+        <h1>Settings</h1>
+      </header>
+
+      <div class="card">
+        <div class="label">Data</div>
+        <div class="list">
+          <button class="btn block" id="exportCsvBtn">Export sessions (CSV)</button>
+          <button class="btn block" id="exportJsonBtn">Export full backup (JSON)</button>
+          <button class="btn block" id="importJsonBtn">Import backup (JSON)</button>
+          <input type="file" accept="application/json,.json" id="importJsonInput" style="display:none;" />
+          <button class="btn danger block" id="clearAllBtn">Erase all data</button>
+        </div>
+        <div class="subtle" style="margin-top:10px;">All data is stored only on this device (browser storage and IndexedDB for photos). No account, no sync, no network.</div>
+      </div>
+
+      <div class="card">
+        <div class="label">About</div>
+        <div class="subtle">Time Tracker PWA - v1.0.<br>Works offline once installed.</div>
+      </div>
+    </section>
+
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="timer" class="active"><span class="ico">⏱</span>Timer</button>
+    <button data-tab="tasks"><span class="ico">☰</span>Tasks</button>
+    <button data-tab="history"><span class="ico">🗂</span>History</button>
+    <button data-tab="stats"><span class="ico">📊</span>Stats</button>
+    <button data-tab="settings"><span class="ico">⚙</span>Settings</button>
+  </nav>
+
+  <!-- MODAL -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalInner"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ---------- Utilities ----------
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    const uid = () => 't_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+
+    const fmtDuration = (ms) => {
+      if (!isFinite(ms) || ms < 0) ms = 0;
+      const s = Math.floor(ms / 1000);
+      const hh = Math.floor(s / 3600);
+      const mm = Math.floor((s % 3600) / 60);
+      const ss = s % 60;
+      return [hh, mm, ss].map(n => String(n).padStart(2, '0')).join(':');
+    };
+    const fmtHM = (ms) => {
+      const m = Math.round(ms / 60000);
+      const h = Math.floor(m / 60);
+      const mm = m % 60;
+      if (h <= 0) return mm + 'm';
+      if (mm === 0) return h + 'h';
+      return h + 'h ' + mm + 'm';
+    };
+    const fmtDate = (d) => {
+      const dt = (d instanceof Date) ? d : new Date(d);
+      return dt.toLocaleString(undefined, { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+    };
+    const startOfDay = (d) => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+    const startOfWeek = (d) => { const x = startOfDay(d); const day = (x.getDay() + 6) % 7; x.setDate(x.getDate() - day); return x; };
+    const startOfMonth = (d) => { const x = startOfDay(d); x.setDate(1); return x; };
+    const startOfYear = (d) => { const x = startOfDay(d); x.setMonth(0,1); return x; };
+
+    const toast = (msg) => {
+      const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    };
+
+    // ---------- Storage ----------
+    const STORAGE_KEY = 'timeTracker.v1';
+    const defaultState = () => ({
+      categories: [
+        { id: 'c_home', name: 'Home', color: '#14b8a6' },
+        { id: 'c_self', name: 'Self-care', color: '#f59e0b' },
+        { id: 'c_work', name: 'Work', color: '#6366f1' },
+      ],
+      tasks: [
+        { id: 't_bathroom', name: 'Clean bathroom', categoryId: 'c_home' },
+        { id: 't_cook', name: 'Cook dinner', categoryId: 'c_home' },
+        { id: 't_workout', name: 'Workout', categoryId: 'c_self' },
+      ],
+      sessions: [], // {id, taskId, categoryId, start, end, note, beforePhotoId?, afterPhotoId?}
+      selectedTaskId: 't_bathroom',
+      currentRun: null, // {taskId, start, note, beforePhotoId?}
+      tempPhotos: { before: null, after: null }
+    });
+
+    let state = defaultState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = Object.assign(defaultState(), parsed);
+          if (!state.tempPhotos) state.tempPhotos = { before: null, after: null };
+        }
+      } catch (e) { console.error('loadState', e); }
+    }
+    function saveState() {
+      try {
+        const toPersist = { ...state };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toPersist));
+      } catch (e) { console.error('saveState', e); toast('Could not save (storage full?)'); }
+    }
+
+    // ---------- IndexedDB for photos ----------
+    const DB_NAME = 'timeTrackerPhotos';
+    const DB_VERSION = 1;
+    let dbPromise = null;
+    function openDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('photos')) {
+            db.createObjectStore('photos', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return dbPromise;
+    }
+    async function savePhoto(blob) {
+      const id = 'p_' + Math.random().toString(36).slice(2,11) + Date.now().toString(36);
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put({ id, blob });
+        tx.oncomplete = () => resolve(id);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function getPhoto(id) {
+      if (!id) return null;
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('photos', 'readonly');
+        const r = tx.objectStore('photos').get(id);
+        r.onsuccess = () => resolve(r.result ? r.result.blob : null);
+        r.onerror = () => reject(r.error);
+      });
+    }
+    async function deletePhoto(id) {
+      if (!id) return;
+      const db = await openDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+    async function getAllPhotos() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('photos', 'readonly');
+        const r = tx.objectStore('photos').getAll();
+        r.onsuccess = () => resolve(r.result || []);
+        r.onerror = () => reject(r.error);
+      });
+    }
+    async function clearAllPhotos() {
+      const db = await openDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').clear();
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    // Compress image before storing to save space
+    async function compressImage(file, maxDim = 1280, quality = 0.82) {
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = URL.createObjectURL(file);
+      });
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(img.src);
+      return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    }
+
+    // ---------- Tabs ----------
+    const tabButtons = $$('nav.tabs button');
+    function switchTab(name) {
+      $$('.screen').forEach(s => s.classList.remove('active'));
+      $('#screen-' + name).classList.add('active');
+      tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      if (name === 'history') renderHistory();
+      if (name === 'stats') renderStats();
+      if (name === 'tasks') renderCategoriesAndTasks();
+    }
+    tabButtons.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    // ---------- Modal ----------
+    function openModal(html) {
+      const back = $('#modalBackdrop');
+      $('#modalInner').innerHTML = html;
+      back.classList.add('open');
+      back.onclick = (e) => { if (e.target === back) closeModal(); };
+    }
+    function closeModal() { $('#modalBackdrop').classList.remove('open'); $('#modalInner').innerHTML = ''; }
+
+    // ---------- Timer logic ----------
+    let tickInterval = null;
+    function startTick() {
+      stopTick();
+      tickInterval = setInterval(updateBigTime, 250);
+    }
+    function stopTick() { if (tickInterval) { clearInterval(tickInterval); tickInterval = null; } }
+
+    function updateBigTime() {
+      const el = $('#bigTime');
+      if (state.currentRun) {
+        el.textContent = fmtDuration(Date.now() - state.currentRun.start);
+      } else {
+        el.textContent = '00:00:00';
+      }
+    }
+
+    async function onStartStop() {
+      const task = state.tasks.find(t => t.id === state.selectedTaskId);
+      if (!task) { toast('Pick a task first'); return; }
+      if (!state.currentRun) {
+        // Start
+        let beforePhotoId = null;
+        if (state.tempPhotos.before) {
+          beforePhotoId = await savePhoto(state.tempPhotos.before);
+        }
+        state.currentRun = {
+          taskId: task.id,
+          start: Date.now(),
+          note: ($('#sessionNote').value || '').trim(),
+          beforePhotoId
+        };
+        state.tempPhotos.before = null; // consumed
+        saveState();
+        renderTimer();
+        startTick();
+        toast('Started: ' + task.name);
+      } else {
+        // Stop
+        const run = state.currentRun;
+        const end = Date.now();
+        let afterPhotoId = null;
+        if (state.tempPhotos.after) {
+          afterPhotoId = await savePhoto(state.tempPhotos.after);
+        }
+        const sess = {
+          id: uid(),
+          taskId: run.taskId,
+          categoryId: (state.tasks.find(t => t.id === run.taskId) || {}).categoryId || null,
+          start: run.start,
+          end,
+          note: ($('#sessionNote').value || '').trim() || run.note || '',
+          beforePhotoId: run.beforePhotoId || null,
+          afterPhotoId
+        };
+        state.sessions.push(sess);
+        state.currentRun = null;
+        state.tempPhotos = { before: null, after: null };
+        saveState();
+        stopTick();
+        renderTimer();
+        $('#sessionNote').value = '';
+        toast('Saved: ' + fmtHM(end - run.start));
+      }
+    }
+
+    // ---------- Renderers: TIMER ----------
+    function renderTimer() {
+      const sel = $('#taskSelect');
+      sel.innerHTML = '';
+      const byCat = {};
+      state.tasks.forEach(t => {
+        const c = state.categories.find(c => c.id === t.categoryId);
+        const key = c ? c.name : 'Uncategorized';
+        (byCat[key] = byCat[key] || []).push(t);
+      });
+      Object.keys(byCat).sort().forEach(catName => {
+        const og = document.createElement('optgroup');
+        og.label = catName;
+        byCat[catName].forEach(t => {
+          const o = document.createElement('option');
+          o.value = t.id;
+          o.textContent = t.name;
+          if (t.id === state.selectedTaskId) o.selected = true;
+          og.appendChild(o);
+        });
+        sel.appendChild(og);
+      });
+
+      if (state.currentRun) {
+        sel.value = state.currentRun.taskId;
+        sel.disabled = true;
+      } else {
+        sel.disabled = false;
+      }
+
+      const task = state.tasks.find(t => t.id === sel.value);
+      if (task) {
+        state.selectedTaskId = task.id;
+        const cat = state.categories.find(c => c.id === task.categoryId);
+        $('#currentCategoryLine').innerHTML = cat
+          ? `<span class="swatch" style="background:${cat.color}; display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px;"></span>${escapeHtml(cat.name)}`
+          : '<span class="muted">No category</span>';
+      } else {
+        $('#currentCategoryLine').textContent = '';
+      }
+
+      const btn = $('#startStopBtn');
+      const badge = $('#runningBadge');
+      const startedLine = $('#startedAtLine');
+      if (state.currentRun) {
+        btn.textContent = 'Stop';
+        btn.classList.remove('primary');
+        btn.style.background = 'var(--danger)';
+        btn.style.borderColor = 'var(--danger)';
+        btn.style.color = 'white';
+        badge.style.display = '';
+        startedLine.textContent = 'Started ' + fmtDate(state.currentRun.start);
+      } else {
+        btn.textContent = 'Start';
+        btn.classList.add('primary');
+        btn.style.background = '';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+        badge.style.display = 'none';
+        startedLine.textContent = '';
+      }
+
+      updateBigTime();
+      renderPhotoSlots();
+    }
+
+    function renderPhotoSlots() {
+      const beforeImg = $('#beforePhotoImg');
+      const afterImg = $('#afterPhotoImg');
+      const bPh = $('#beforePhotoPlaceholder');
+      const aPh = $('#afterPhotoPlaceholder');
+      const rB = $('#removeBeforePhoto');
+      const rA = $('#removeAfterPhoto');
+
+      const b = state.tempPhotos.before;
+      if (b) {
+        beforeImg.src = URL.createObjectURL(b);
+        beforeImg.style.display = '';
+        bPh.style.display = 'none';
+        rB.style.display = '';
+      } else {
+        beforeImg.style.display = 'none';
+        beforeImg.src = '';
+        bPh.style.display = '';
+        rB.style.display = 'none';
+      }
+      const a = state.tempPhotos.after;
+      if (a) {
+        afterImg.src = URL.createObjectURL(a);
+        afterImg.style.display = '';
+        aPh.style.display = 'none';
+        rA.style.display = '';
+      } else {
+        afterImg.style.display = 'none';
+        afterImg.src = '';
+        aPh.style.display = '';
+        rA.style.display = 'none';
+      }
+
+      // After photo: only enable while running (but allow pre-stop preview)
+      $('#afterPhotoSlot').style.opacity = state.currentRun ? '1' : '0.7';
+    }
+
+    // ---------- Renderers: TASKS & CATEGORIES ----------
+    function renderCategoriesAndTasks() {
+      const cl = $('#categoriesList');
+      cl.innerHTML = '';
+      if (state.categories.length === 0) {
+        cl.innerHTML = '<div class="empty">No categories yet. Add one to get started.</div>';
+      } else {
+        state.categories.forEach(c => {
+          const row = document.createElement('div');
+          row.className = 'item';
+          row.innerHTML = `
+            <span class="swatch" style="background:${c.color}"></span>
+            <div class="grow"><div>${escapeHtml(c.name)}</div><div class="subtle" style="font-size:12px;">${state.tasks.filter(t => t.categoryId === c.id).length} task(s)</div></div>
+            <button class="icon-btn" data-action="edit-cat" data-id="${c.id}">Edit</button>
+            <button class="icon-btn danger-text" data-action="delete-cat" data-id="${c.id}">Del</button>
+          `;
+          cl.appendChild(row);
+        });
+      }
+
+      const tl = $('#tasksList');
+      tl.innerHTML = '';
+      if (state.tasks.length === 0) {
+        tl.innerHTML = '<div class="empty">No tasks yet. Add one above.</div>';
+      } else {
+        state.tasks.forEach(t => {
+          const c = state.categories.find(cc => cc.id === t.categoryId);
+          const row = document.createElement('div');
+          row.className = 'item';
+          row.innerHTML = `
+            <span class="swatch" style="background:${c ? c.color : '#445'}"></span>
+            <div class="grow">
+              <div>${escapeHtml(t.name)}</div>
+              <div class="subtle" style="font-size:12px;">${c ? escapeHtml(c.name) : 'Uncategorized'}</div>
+            </div>
+            <button class="icon-btn" data-action="edit-task" data-id="${t.id}">Edit</button>
+            <button class="icon-btn danger-text" data-action="delete-task" data-id="${t.id}">Del</button>
+          `;
+          tl.appendChild(row);
+        });
+      }
+    }
+
+    function openCategoryEditor(cat) {
+      const isNew = !cat;
+      const initial = cat || { id: uid().replace('t_','c_'), name: '', color: '#14b8a6' };
+      openModal(`
+        <h3 style="margin-top:0;">${isNew ? 'New category' : 'Edit category'}</h3>
+        <label class="field">
+          <div class="label">Name</div>
+          <input type="text" id="catName" value="${escapeHtml(initial.name)}" placeholder="e.g. Home" />
+        </label>
+        <label class="field">
+          <div class="label">Color</div>
+          <input type="color" id="catColor" value="${initial.color}" />
+        </label>
+        <div class="row" style="justify-content:flex-end; margin-top:8px;">
+          <button class="btn ghost" id="catCancel">Cancel</button>
+          <button class="btn primary" id="catSave">Save</button>
+        </div>
+      `);
+      $('#catCancel').onclick = closeModal;
+      $('#catSave').onclick = () => {
+        const name = $('#catName').value.trim();
+        const color = $('#catColor').value;
+        if (!name) { toast('Name required'); return; }
+        if (isNew) {
+          state.categories.push({ id: initial.id, name, color });
+        } else {
+          const c = state.categories.find(c => c.id === initial.id);
+          c.name = name; c.color = color;
+        }
+        saveState();
+        renderCategoriesAndTasks();
+        renderTimer();
+        closeModal();
+      };
+      setTimeout(() => $('#catName').focus(), 50);
+    }
+
+    function openTaskEditor(task) {
+      const isNew = !task;
+      const initial = task || { id: uid(), name: '', categoryId: state.categories[0]?.id || null };
+      const opts = state.categories.map(c =>
+        `<option value="${c.id}" ${c.id === initial.categoryId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+      ).join('');
+      openModal(`
+        <h3 style="margin-top:0;">${isNew ? 'New task' : 'Edit task'}</h3>
+        <label class="field">
+          <div class="label">Name</div>
+          <input type="text" id="taskName" value="${escapeHtml(initial.name)}" placeholder="e.g. Clean kitchen" />
+        </label>
+        <label class="field">
+          <div class="label">Category</div>
+          <select id="taskCat">${opts || '<option value="">(create a category first)</option>'}</select>
+        </label>
+        <div class="row" style="justify-content:flex-end; margin-top:8px;">
+          <button class="btn ghost" id="taskCancel">Cancel</button>
+          <button class="btn primary" id="taskSave">Save</button>
+        </div>
+      `);
+      $('#taskCancel').onclick = closeModal;
+      $('#taskSave').onclick = () => {
+        const name = $('#taskName').value.trim();
+        const categoryId = $('#taskCat').value || null;
+        if (!name) { toast('Name required'); return; }
+        if (isNew) {
+          state.tasks.push({ id: initial.id, name, categoryId });
+          if (!state.selectedTaskId) state.selectedTaskId = initial.id;
+        } else {
+          const t = state.tasks.find(t => t.id === initial.id);
+          t.name = name; t.categoryId = categoryId;
+        }
+        saveState();
+        renderCategoriesAndTasks();
+        renderTimer();
+        closeModal();
+      };
+      setTimeout(() => $('#taskName').focus(), 50);
+    }
+
+    async function deleteCategory(id) {
+      const used = state.tasks.some(t => t.categoryId === id);
+      if (used) {
+        if (!confirm('Some tasks use this category. Deleting will leave them uncategorized. Continue?')) return;
+        state.tasks.forEach(t => { if (t.categoryId === id) t.categoryId = null; });
+      } else {
+        if (!confirm('Delete this category?')) return;
+      }
+      state.categories = state.categories.filter(c => c.id !== id);
+      saveState();
+      renderCategoriesAndTasks();
+      renderTimer();
+    }
+
+    async function deleteTask(id) {
+      if (state.currentRun && state.currentRun.taskId === id) {
+        toast('Stop the timer first');
+        return;
+      }
+      const cnt = state.sessions.filter(s => s.taskId === id).length;
+      const msg = cnt > 0
+        ? `Delete this task and ${cnt} session(s)?\nPhotos tied to those sessions will also be removed.`
+        : 'Delete this task?';
+      if (!confirm(msg)) return;
+      // delete related photos
+      const toDel = state.sessions.filter(s => s.taskId === id);
+      for (const s of toDel) {
+        await deletePhoto(s.beforePhotoId);
+        await deletePhoto(s.afterPhotoId);
+      }
+      state.sessions = state.sessions.filter(s => s.taskId !== id);
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      if (state.selectedTaskId === id) state.selectedTaskId = (state.tasks[0] || {}).id || null;
+      saveState();
+      renderCategoriesAndTasks();
+      renderTimer();
+    }
+
+    // ---------- Renderers: HISTORY ----------
+    function renderHistory() {
+      // Populate category & task filters
+      const fc = $('#filterCategory');
+      const ft = $('#filterTask');
+      const prevCat = fc.value;
+      const prevTask = ft.value;
+      fc.innerHTML = '<option value="">All</option>' + state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      ft.innerHTML = '<option value="">All</option>' + state.tasks.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+      fc.value = prevCat; ft.value = prevTask;
+
+      const from = $('#filterFrom').value ? new Date($('#filterFrom').value + 'T00:00:00') : null;
+      const toD = $('#filterTo').value ? new Date($('#filterTo').value + 'T23:59:59') : null;
+      const filtered = state.sessions
+        .filter(s => !from || s.end >= from.getTime())
+        .filter(s => !toD || s.start <= toD.getTime())
+        .filter(s => !fc.value || s.categoryId === fc.value)
+        .filter(s => !ft.value || s.taskId === ft.value)
+        .sort((a,b) => b.start - a.start);
+
+      const total = filtered.reduce((sum, s) => sum + (s.end - s.start), 0);
+      $('#historySummary').textContent = `${filtered.length} session(s) · ${fmtHM(total)}`;
+
+      const list = $('#historyList');
+      list.innerHTML = '';
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="card empty">No sessions found for these filters.</div>';
+        return;
+      }
+      filtered.forEach(s => {
+        const task = state.tasks.find(t => t.id === s.taskId);
+        const cat = state.categories.find(c => c.id === s.categoryId);
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.innerHTML = `
+          <div class="row" style="justify-content:space-between; align-items:flex-start;">
+            <div class="grow">
+              <div style="font-weight:600;">${escapeHtml(task ? task.name : '(deleted task)')}</div>
+              <div class="subtle" style="font-size:12px;">
+                <span class="swatch" style="background:${cat ? cat.color : '#445'}; display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px;"></span>
+                ${escapeHtml(cat ? cat.name : 'No category')} · ${fmtDate(s.start)}
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:600; font-variant-numeric:tabular-nums;">${fmtHM(s.end - s.start)}</div>
+              <div class="subtle" style="font-size:11px;">${fmtDuration(s.end - s.start)}</div>
+            </div>
+          </div>
+          ${s.note ? `<div style="margin-top:8px; font-size:14px;">${escapeHtml(s.note)}</div>` : ''}
+          <div class="row" style="margin-top:10px;">
+            <button class="btn ghost" data-action="view-photos" data-id="${s.id}" style="font-size:13px; padding:6px 10px;">${(s.beforePhotoId || s.afterPhotoId) ? 'View photos' : 'No photos'}</button>
+            <div class="grow"></div>
+            <button class="btn ghost" data-action="edit-session" data-id="${s.id}" style="font-size:13px; padding:6px 10px;">Edit</button>
+            <button class="btn ghost danger-text" data-action="delete-session" data-id="${s.id}" style="font-size:13px; padding:6px 10px;">Delete</button>
+          </div>
+        `;
+        list.appendChild(el);
+      });
+    }
+
+    async function viewSessionPhotos(id) {
+      const s = state.sessions.find(x => x.id === id);
+      if (!s) return;
+      if (!s.beforePhotoId && !s.afterPhotoId) { toast('No photos on this session'); return; }
+      const [b, a] = await Promise.all([getPhoto(s.beforePhotoId), getPhoto(s.afterPhotoId)]);
+      const bUrl = b ? URL.createObjectURL(b) : null;
+      const aUrl = a ? URL.createObjectURL(a) : null;
+      openModal(`
+        <h3 style="margin-top:0;">Photos</h3>
+        <div class="grid-2">
+          <div>
+            <div class="label">Before</div>
+            ${bUrl ? `<img src="${bUrl}" style="width:100%; border-radius:10px;" alt="Before" />` : '<div class="empty">No before photo</div>'}
+          </div>
+          <div>
+            <div class="label">After</div>
+            ${aUrl ? `<img src="${aUrl}" style="width:100%; border-radius:10px;" alt="After" />` : '<div class="empty">No after photo</div>'}
+          </div>
+        </div>
+        <div class="row" style="justify-content:flex-end; margin-top:8px;">
+          <button class="btn" onclick="(function(){})();document.getElementById('modalBackdrop').classList.remove('open')">Close</button>
+        </div>
+      `);
+    }
+
+    async function deleteSession(id) {
+      if (!confirm('Delete this session?')) return;
+      const s = state.sessions.find(x => x.id === id);
+      if (!s) return;
+      await deletePhoto(s.beforePhotoId);
+      await deletePhoto(s.afterPhotoId);
+      state.sessions = state.sessions.filter(x => x.id !== id);
+      saveState();
+      renderHistory();
+    }
+
+    function openSessionEditor(id) {
+      const s = state.sessions.find(x => x.id === id);
+      if (!s) return;
+      const taskOpts = state.tasks.map(t => `<option value="${t.id}" ${t.id===s.taskId?'selected':''}>${escapeHtml(t.name)}</option>`).join('');
+      const startIso = toLocalInput(s.start);
+      const endIso = toLocalInput(s.end);
+      openModal(`
+        <h3 style="margin-top:0;">Edit session</h3>
+        <label class="field"><div class="label">Task</div><select id="seTask">${taskOpts}</select></label>
+        <div class="grid-2">
+          <label class="field"><div class="label">Start</div><input type="datetime-local" id="seStart" value="${startIso}"></label>
+          <label class="field"><div class="label">End</div><input type="datetime-local" id="seEnd" value="${endIso}"></label>
+        </div>
+        <label class="field"><div class="label">Note</div><textarea id="seNote" rows="2">${escapeHtml(s.note || '')}</textarea></label>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="btn ghost" id="seCancel">Cancel</button>
+          <button class="btn primary" id="seSave">Save</button>
+        </div>
+      `);
+      $('#seCancel').onclick = closeModal;
+      $('#seSave').onclick = () => {
+        const taskId = $('#seTask').value;
+        const start = new Date($('#seStart').value).getTime();
+        const end = new Date($('#seEnd').value).getTime();
+        if (!isFinite(start) || !isFinite(end) || end <= start) { toast('Start must be before end'); return; }
+        s.taskId = taskId;
+        s.categoryId = (state.tasks.find(t => t.id === taskId) || {}).categoryId || null;
+        s.start = start;
+        s.end = end;
+        s.note = $('#seNote').value.trim();
+        saveState();
+        renderHistory();
+        closeModal();
+      };
+    }
+
+    function toLocalInput(ms) {
+      const d = new Date(ms);
+      const pad = n => String(n).padStart(2, '0');
+      return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    // ---------- Renderers: STATS ----------
+    function renderStats() {
+      const period = $('#statsPeriod').value;
+      const now = new Date();
+      let from = null;
+      if (period === 'today') from = startOfDay(now);
+      else if (period === 'week') from = startOfWeek(now);
+      else if (period === 'month') from = startOfMonth(now);
+      else if (period === 'year') from = startOfYear(now);
+
+      const sess = state.sessions.filter(s => !from || s.end >= from.getTime());
+      const total = sess.reduce((a,s) => a + (s.end - s.start), 0);
+      $('#statSessions').textContent = sess.length;
+      $('#statTotal').textContent = fmtHM(total);
+
+      // By task
+      const byTask = {};
+      sess.forEach(s => { byTask[s.taskId] = (byTask[s.taskId] || 0) + (s.end - s.start); });
+      const taskRows = Object.entries(byTask)
+        .map(([id, ms]) => ({ id, ms, task: state.tasks.find(t => t.id === id), cat: state.categories.find(c => (state.tasks.find(t => t.id === id) || {}).categoryId === c.id) }))
+        .sort((a,b) => b.ms - a.ms);
+      const maxT = Math.max(1, ...taskRows.map(r => r.ms));
+      const tWrap = $('#statsByTask');
+      tWrap.innerHTML = '';
+      if (taskRows.length === 0) {
+        tWrap.innerHTML = '<div class="empty">No data for this period.</div>';
+      } else {
+        const chart = document.createElement('div'); chart.className = 'chart-bars';
+        taskRows.forEach(r => {
+          const color = r.cat ? r.cat.color : '#14b8a6';
+          const w = Math.round((r.ms / maxT) * 100);
+          const row = document.createElement('div'); row.className = 'chart-bar-row';
+          row.innerHTML = `
+            <div>
+              <div class="bar-label">
+                <span class="swatch" style="background:${color}"></span>
+                <span class="name">${escapeHtml(r.task ? r.task.name : '(deleted)')}</span>
+              </div>
+              <div class="chart-bar-track" style="margin-top:4px;"><div class="chart-bar-fill" style="width:${w}%; background:${color};"></div></div>
+            </div>
+            <div class="chart-bar-value">${fmtHM(r.ms)}</div>
+          `;
+          chart.appendChild(row);
+        });
+        tWrap.appendChild(chart);
+      }
+
+      // By category - pie-ish using colored bars + legend
+      const byCat = {};
+      sess.forEach(s => {
+        const key = s.categoryId || 'none';
+        byCat[key] = (byCat[key] || 0) + (s.end - s.start);
+      });
+      const catRows = Object.entries(byCat).map(([id, ms]) => ({
+        id, ms,
+        cat: state.categories.find(c => c.id === id)
+      })).sort((a,b) => b.ms - a.ms);
+      const cWrap = $('#statsByCategory');
+      cWrap.innerHTML = '';
+      if (catRows.length === 0) {
+        cWrap.innerHTML = '<div class="empty">No data.</div>';
+      } else {
+        // Build SVG pie
+        const totalMs = catRows.reduce((a,r) => a + r.ms, 0) || 1;
+        const size = 140, r = 60, cx = 70, cy = 70;
+        let a0 = -Math.PI/2;
+        const slices = catRows.map(row => {
+          const frac = row.ms / totalMs;
+          const a1 = a0 + frac * 2 * Math.PI;
+          const x0 = cx + r*Math.cos(a0), y0 = cy + r*Math.sin(a0);
+          const x1 = cx + r*Math.cos(a1), y1 = cy + r*Math.sin(a1);
+          const large = (a1 - a0) > Math.PI ? 1 : 0;
+          const color = row.cat ? row.cat.color : '#445';
+          const d = frac >= 0.999
+            ? `M ${cx-r} ${cy} a ${r} ${r} 0 1 0 ${2*r} 0 a ${r} ${r} 0 1 0 ${-2*r} 0`
+            : `M ${cx} ${cy} L ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1} Z`;
+          a0 = a1;
+          return `<path d="${d}" fill="${color}" />`;
+        }).join('');
+        const legend = catRows.map(row => {
+          const color = row.cat ? row.cat.color : '#445';
+          const name = row.cat ? row.cat.name : 'Uncategorized';
+          const pct = Math.round((row.ms / totalMs) * 100);
+          return `<div class="legend-row"><span class="swatch" style="background:${color}"></span><span class="grow">${escapeHtml(name)}</span><span class="muted">${fmtHM(row.ms)} (${pct}%)</span></div>`;
+        }).join('');
+        cWrap.innerHTML = `
+          <div class="pie-wrap">
+            <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-label="Category breakdown">${slices}</svg>
+            <div class="legend">${legend}</div>
+          </div>
+        `;
+      }
+
+      // By day (last 7 days only if period > today)
+      const dayWrap = $('#statsByDay');
+      dayWrap.innerHTML = '';
+      const days = [];
+      const end = startOfDay(new Date());
+      const dayCount = period === 'today' ? 1 : period === 'week' ? 7 : period === 'month' ? 30 : period === 'year' ? 12 : 14;
+      const bucket = period === 'year' ? 'month' : 'day';
+      if (bucket === 'day') {
+        for (let i = dayCount - 1; i >= 0; i--) {
+          const d0 = new Date(end); d0.setDate(d0.getDate() - i);
+          const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+          const ms = sess.filter(s => s.end >= d0.getTime() && s.start < d1.getTime())
+            .reduce((a,s) => a + Math.min(s.end, d1.getTime()) - Math.max(s.start, d0.getTime()), 0);
+          days.push({ label: d0.toLocaleDateString(undefined, { month:'short', day:'numeric' }), ms });
+        }
+      } else {
+        // by month for the year
+        const y = new Date().getFullYear();
+        for (let m = 0; m < 12; m++) {
+          const d0 = new Date(y, m, 1);
+          const d1 = new Date(y, m + 1, 1);
+          const ms = sess.filter(s => s.end >= d0.getTime() && s.start < d1.getTime())
+            .reduce((a,s) => a + Math.min(s.end, d1.getTime()) - Math.max(s.start, d0.getTime()), 0);
+          days.push({ label: d0.toLocaleDateString(undefined, { month:'short' }), ms });
+        }
+      }
+      const maxD = Math.max(1, ...days.map(d => d.ms));
+      const chart = document.createElement('div'); chart.className = 'chart-bars';
+      days.forEach(d => {
+        const w = Math.round((d.ms / maxD) * 100);
+        const row = document.createElement('div'); row.className = 'chart-bar-row';
+        row.innerHTML = `
+          <div>
+            <div class="bar-label"><span class="name">${escapeHtml(d.label)}</span></div>
+            <div class="chart-bar-track" style="margin-top:4px;"><div class="chart-bar-fill" style="width:${w}%;"></div></div>
+          </div>
+          <div class="chart-bar-value">${d.ms ? fmtHM(d.ms) : '—'}</div>
+        `;
+        chart.appendChild(row);
+      });
+      dayWrap.appendChild(chart);
+    }
+
+    // ---------- CSV / JSON export ----------
+    function downloadBlob(filename, blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.style.display = 'none';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+    }
+
+    function exportCSV() {
+      const rows = [['session_id','task','category','start_iso','end_iso','duration_minutes','note']];
+      state.sessions.slice().sort((a,b) => a.start - b.start).forEach(s => {
+        const task = state.tasks.find(t => t.id === s.taskId);
+        const cat = state.categories.find(c => c.id === s.categoryId);
+        rows.push([
+          s.id,
+          task ? task.name : '(deleted)',
+          cat ? cat.name : '',
+          new Date(s.start).toISOString(),
+          new Date(s.end).toISOString(),
+          ((s.end - s.start) / 60000).toFixed(2),
+          (s.note || '').replace(/\r?\n/g, ' ')
+        ]);
+      });
+      const csv = rows.map(r => r.map(csvCell).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      downloadBlob(`time-tracker-${yyyymmdd()}.csv`, blob);
+      toast('CSV exported');
+    }
+    function csvCell(v) {
+      v = String(v ?? '');
+      if (/[",\n]/.test(v)) return '"' + v.replace(/"/g,'""') + '"';
+      return v;
+    }
+    function yyyymmdd() {
+      const d = new Date(), pad = n => String(n).padStart(2,'0');
+      return d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate());
+    }
+
+    async function exportJSON() {
+      const photos = await getAllPhotos();
+      const photoData = await Promise.all(photos.map(async p => ({
+        id: p.id,
+        dataUrl: await blobToDataUrl(p.blob)
+      })));
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        state: {
+          categories: state.categories,
+          tasks: state.tasks,
+          sessions: state.sessions,
+          selectedTaskId: state.selectedTaskId
+        },
+        photos: photoData
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      downloadBlob(`time-tracker-backup-${yyyymmdd()}.json`, blob);
+      toast('Backup exported');
+    }
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = reject;
+        fr.readAsDataURL(blob);
+      });
+    }
+    function dataUrlToBlob(dataUrl) {
+      const [meta, b64] = dataUrl.split(',');
+      const mime = (meta.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    }
+
+    async function importJSON(file) {
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || !data.state) throw new Error('Invalid file');
+        if (!confirm('This will replace all current data with the backup. Continue?')) return;
+        state = Object.assign(defaultState(), data.state);
+        state.currentRun = null;
+        state.tempPhotos = { before: null, after: null };
+        saveState();
+        await clearAllPhotos();
+        if (Array.isArray(data.photos)) {
+          const db = await openDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction('photos', 'readwrite');
+            const store = tx.objectStore('photos');
+            data.photos.forEach(p => {
+              if (p && p.id && p.dataUrl) store.put({ id: p.id, blob: dataUrlToBlob(p.dataUrl) });
+            });
+            tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+          });
+        }
+        renderTimer();
+        toast('Backup imported');
+      } catch (e) {
+        console.error(e); toast('Import failed: ' + e.message);
+      }
+    }
+
+    async function eraseAll() {
+      const answer = prompt('This will erase all tasks, categories, sessions, and photos on this device. Type DELETE to confirm.');
+      if (answer !== 'DELETE') { toast('Cancelled'); return; }
+      await clearAllPhotos();
+      localStorage.removeItem(STORAGE_KEY);
+      state = defaultState();
+      saveState();
+      renderTimer(); renderCategoriesAndTasks(); renderHistory(); renderStats();
+      toast('All data erased');
+    }
+
+    // ---------- Helpers ----------
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    // ---------- Event wiring ----------
+    document.addEventListener('DOMContentLoaded', async () => {
+      loadState();
+      renderTimer();
+
+      $('#taskSelect').addEventListener('change', (e) => {
+        state.selectedTaskId = e.target.value;
+        saveState();
+        renderTimer();
+      });
+      $('#startStopBtn').addEventListener('click', onStartStop);
+      $('#quickAddTaskBtn').addEventListener('click', () => openTaskEditor(null));
+
+      // Photos
+      $('#beforePhotoSlot').addEventListener('click', (e) => {
+        if (e.target.id === 'removeBeforePhoto') return;
+        if (state.currentRun) { toast('Before photo should be added before starting'); return; }
+        $('#beforePhotoInput').click();
+      });
+      $('#afterPhotoSlot').addEventListener('click', (e) => {
+        if (e.target.id === 'removeAfterPhoto') return;
+        if (!state.currentRun) { toast('After photo is added during or right after a session'); return; }
+        $('#afterPhotoInput').click();
+      });
+      $('#beforePhotoInput').addEventListener('change', async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        try { state.tempPhotos.before = await compressImage(f); } catch { state.tempPhotos.before = f; }
+        e.target.value = ''; renderPhotoSlots();
+      });
+      $('#afterPhotoInput').addEventListener('change', async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        try { state.tempPhotos.after = await compressImage(f); } catch { state.tempPhotos.after = f; }
+        e.target.value = ''; renderPhotoSlots();
+      });
+      $('#removeBeforePhoto').addEventListener('click', (e) => {
+        e.stopPropagation(); state.tempPhotos.before = null; renderPhotoSlots();
+      });
+      $('#removeAfterPhoto').addEventListener('click', (e) => {
+        e.stopPropagation(); state.tempPhotos.after = null; renderPhotoSlots();
+      });
+
+      // Tasks screen
+      $('#addCategoryBtn').addEventListener('click', () => openCategoryEditor(null));
+      $('#addTaskBtn').addEventListener('click', () => openTaskEditor(null));
+      $('#categoriesList').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-action]'); if (!b) return;
+        const id = b.dataset.id;
+        if (b.dataset.action === 'edit-cat') openCategoryEditor(state.categories.find(c => c.id === id));
+        if (b.dataset.action === 'delete-cat') deleteCategory(id);
+      });
+      $('#tasksList').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-action]'); if (!b) return;
+        const id = b.dataset.id;
+        if (b.dataset.action === 'edit-task') openTaskEditor(state.tasks.find(t => t.id === id));
+        if (b.dataset.action === 'delete-task') deleteTask(id);
+      });
+
+      // History
+      ['filterFrom','filterTo','filterCategory','filterTask'].forEach(id => {
+        $('#' + id).addEventListener('change', renderHistory);
+      });
+      $('#clearFiltersBtn').addEventListener('click', () => {
+        ['filterFrom','filterTo','filterCategory','filterTask'].forEach(id => { $('#' + id).value = ''; });
+        renderHistory();
+      });
+      $('#historyList').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-action]'); if (!b) return;
+        const id = b.dataset.id;
+        if (b.dataset.action === 'view-photos') viewSessionPhotos(id);
+        if (b.dataset.action === 'delete-session') deleteSession(id);
+        if (b.dataset.action === 'edit-session') openSessionEditor(id);
+      });
+
+      // Stats
+      $('#statsPeriod').addEventListener('change', renderStats);
+
+      // Settings
+      $('#exportCsvBtn').addEventListener('click', exportCSV);
+      $('#exportJsonBtn').addEventListener('click', exportJSON);
+      $('#importJsonBtn').addEventListener('click', () => $('#importJsonInput').click());
+      $('#importJsonInput').addEventListener('change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        importJSON(f); e.target.value = '';
+      });
+      $('#clearAllBtn').addEventListener('click', eraseAll);
+
+      // Restore running timer on reload
+      if (state.currentRun) {
+        $('#sessionNote').value = state.currentRun.note || '';
+        startTick();
+      }
+
+      // PWA install hint (optional)
+      if ('serviceWorker' in navigator) {
+        try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* ignore */ }
+      }
+
+      // Prevent accidental page navigation during running session
+      window.addEventListener('beforeunload', (e) => {
+        if (state.currentRun) {
+          e.preventDefault(); e.returnValue = '';
+        }
+      });
+    });
+
+  })();
+  </script>
+</body>
+</html>
